@@ -142,4 +142,35 @@
     });
   })();
 </script>
+
+<style>
+  /* small-screen size, applied by the script below (works on pages without a viewport tag) */
+  #a1a-arc-widget.a1a-small #a1a-arc-toggle { height: 48px !important; padding: 0 18px !important; font-size: 17pt !important; }
+  #a1a-arc-widget.a1a-small #a1a-arc-panel { top: 56px !important; width: 160px !important; }
+</style>
+
+<script>
+  // Keep the a1a box the same physical size in the top-right corner of the
+  // screen, whatever the page's zoom: archived pages without a viewport tag are
+  // shown zoomed out on phones, and pinch-zoom resizes fixed elements too.
+  (function() {
+    var vv = window.visualViewport;
+    var w = document.getElementById('a1a-arc-widget');
+    if (!vv || !w) return;
+    var M = 14;
+    function place() {
+      var k = 1 / vv.scale;
+      w.classList.toggle('a1a-small', vv.width * vv.scale < 500);
+      w.style.setProperty('right', 'auto', 'important');
+      w.style.setProperty('transform-origin', 'top right', 'important');
+      w.style.setProperty('transform', 'scale(' + k + ')', 'important');
+      w.style.setProperty('top', (vv.offsetTop + M * k) + 'px', 'important');
+      w.style.setProperty('left', (vv.offsetLeft + vv.width - M * k - w.offsetWidth) + 'px', 'important');
+    }
+    place();
+    vv.addEventListener('resize', place);
+    vv.addEventListener('scroll', place);
+    window.addEventListener('load', place);
+  })();
+</script>
 </html>
