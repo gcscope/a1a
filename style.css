@@ -717,9 +717,14 @@ h1 { margin: 0; }
 }
 /* blog view counter (blogs/views.js) */
 .view-count {
-	margin-top: -10px;
+	display: inline-block;
+	margin-top: -6px;
+	padding: 2px 8px;
+	border-radius: 5px;
 	font-size: 10pt;
-	color: rgb(130, 130, 130);
+	font-weight: bold;
+	color: rgb(255, 255, 255);
+	background: rgb(40, 40, 40);
 }
 
 .view-count:empty {
@@ -727,5 +732,6 @@ h1 { margin: 0; }
 }
 
 [data-theme="dark"] .view-count {
-	color: rgb(160, 160, 160) !important;
+	color: rgb(255, 255, 255) !important;
+	background: rgb(70, 70, 70);
 }
