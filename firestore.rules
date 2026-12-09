@@ -1,0 +1,23 @@
+// Reference copy of the rule the blog view counter (blogs/views.js) needs.
+// This file is NOT deployed automatically — paste the `match /blog-views/...`
+// block into Firebase console → Firestore → Rules for project a1acomments,
+// inside the existing `match /databases/{database}/documents { ... }` block,
+// alongside the wall-posts / counters rules. Don't replace the whole ruleset.
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Blog view counters: anyone can read; anyone can only ever add exactly 1.
+    match /blog-views/{slug} {
+      allow read: if true;
+      allow create: if slug.matches('^(blog[0-9]+|firstblog)$')
+                    && request.resource.data.keys().hasOnly(['count'])
+                    && request.resource.data.count == 1;
+      allow update: if request.resource.data.keys().hasOnly(['count'])
+                    && request.resource.data.count == resource.data.count + 1;
+      allow delete: if false;
+    }
+
+  }
+}

@@ -715,3 +715,17 @@ h1 { margin: 0; }
 	font-weight: bold;
 	font-style: italic;
 }
+/* blog view counter (blogs/views.js) */
+.view-count {
+	margin-top: -10px;
+	font-size: 10pt;
+	color: rgb(130, 130, 130);
+}
+
+.view-count:empty {
+	display: none;
+}
+
+[data-theme="dark"] .view-count {
+	color: rgb(160, 160, 160) !important;
+}
