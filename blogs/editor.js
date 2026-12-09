@@ -406,7 +406,7 @@ publishBtn.addEventListener("click", async () => {
 <p><b>${teaserDate}</b></p>
 <div class="text-sample">
 <p>
-${metaSnippet}<span style="color: lightgrey;">...</span> <a style="font-size: 10pt; text-decoration: none;" href="blogs/blog${n}.html"><b>(read more)</b></a>
+${metaSnippet}<span class="ellipsis">...</span> <a style="font-size: 10pt; text-decoration: none;" href="blogs/blog${n}.html"><b>(read more)</b></a>
 </p>
 </div>
 <!--LATEST END-->`;

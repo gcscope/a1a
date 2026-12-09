@@ -730,3 +730,27 @@ h1 { margin: 0; }
 [data-theme="dark"] .view-count {
 	color: rgb(255, 255, 255) !important;
 }
+
+/* links in light mode use the a1a orange (dark mode already does) */
+[data-theme="light"] .stuff a,
+[data-theme="light"] .latest a {
+	color: rgb(255, 170, 0);
+}
+
+/* "..." before (read more) on the homepage blog highlight */
+.ellipsis {
+	color: rgb(110, 110, 110);
+}
+
+[data-theme="dark"] .ellipsis {
+	color: lightgrey;
+}
+
+/* keep the blog list (dark box) as it was */
+[data-theme="light"] .bloglist a {
+	color: rgb(220, 220, 220);
+}
+
+[data-theme="light"] .bloglist a:hover {
+	color: rgb(255, 255, 255);
+}
