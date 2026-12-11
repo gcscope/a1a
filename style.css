@@ -354,7 +354,6 @@ h1 { margin: 0; }
 	color: rgb(255, 255, 255);
 }
 
-/* ===== ACCOUNT / LOGIN WIDGET ===== */
 
 #acct-widget {
 	position: relative;
@@ -612,7 +611,6 @@ h1 { margin: 0; }
 	border-color: rgb(90, 90, 90);
 }
 
-/* ===== MOBILE ===== */
 
 @media (max-width: 600px) {
 	.title {
@@ -715,7 +713,6 @@ h1 { margin: 0; }
 	font-weight: bold;
 	font-style: italic;
 }
-/* blog view counter (blogs/views.js) */
 .view-count {
 	margin-top: -10px;
 	font-size: 10pt;
@@ -731,13 +728,11 @@ h1 { margin: 0; }
 	color: rgb(255, 255, 255) !important;
 }
 
-/* links in light mode use the a1a orange (dark mode already does) */
 [data-theme="light"] .stuff a,
 [data-theme="light"] .latest a {
 	color: rgb(230, 150, 0);
 }
 
-/* "..." before (read more) on the homepage blog highlight */
 .ellipsis {
 	color: rgb(110, 110, 110);
 }
@@ -746,7 +741,6 @@ h1 { margin: 0; }
 	color: lightgrey;
 }
 
-/* keep the blog list (dark box) as it was */
 [data-theme="light"] .bloglist a {
 	color: rgb(220, 220, 220);
 }
