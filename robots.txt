@@ -1,0 +1,6 @@
+User-agent: *
+Disallow: /blogs/editor.html
+Disallow: /blogs/blogtemplate.html
+Disallow: /template.html
+
+Sitemap: https://a1a.ca/sitemap.xml
