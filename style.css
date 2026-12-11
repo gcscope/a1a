@@ -734,7 +734,7 @@ h1 { margin: 0; }
 /* links in light mode use the a1a orange (dark mode already does) */
 [data-theme="light"] .stuff a,
 [data-theme="light"] .latest a {
-	color: rgb(255, 170, 0);
+	color: rgb(230, 150, 0);
 }
 
 /* "..." before (read more) on the homepage blog highlight */
