@@ -383,6 +383,7 @@ document.getElementById("ed-savedraft").addEventListener("click", () => {
     title: titleEl.value,
     html: bodyEl.innerHTML,
     images: pendingImages,
+    editing: editing ? editing.n : null,
     savedAt: Date.now()
   };
   try {
@@ -403,7 +404,10 @@ document.getElementById("draft-load").addEventListener("click", () => {
   bodyEl.innerHTML = entry.html;
   pendingImages.length = 0;
   pendingImages.push(...(entry.images || []));
-  logEl.textContent = `Draft "${draftList.value}" loaded.\n`;
+  markEmbeds();
+  setEditing(entry.editing ? { n: entry.editing } : null);
+  logEl.textContent = `Draft "${draftList.value}" loaded` +
+    (entry.editing ? ` (changes to blog ${entry.editing}: publishing updates that post).` : ".") + "\n";
 });
 
 document.getElementById("draft-delete").addEventListener("click", () => {
@@ -418,6 +422,175 @@ document.getElementById("draft-delete").addEventListener("click", () => {
 
 refreshDraftBar();
 
+// ---------- editing published posts ----------
+// Every post (hand-written or editor-made) has the same skeleton: the body
+// sits between the view-count paragraph and the closing divs before <script>.
+// Only that body, the title, and the matching blog-list / homepage entries
+// are rewritten on update: the date, metas and everything else stay as-is.
+
+const VC_MARK = '<p class="view-count" id="view-count"></p>';
+const END_MARK = "\n</div>\n</div>\n</div>\n<script>";
+
+const postList = document.getElementById("post-list");
+const editModeEl = document.getElementById("edit-mode");
+const postNewBtn = document.getElementById("post-new");
+let editing = null; // { n } while editing blog n
+
+function setEditing(e) {
+  editing = e;
+  editModeEl.style.display = e ? "block" : "none";
+  editModeEl.innerHTML = e
+    ? `<b>Editing <a href="blog${e.n}.html" target="_blank">blog ${e.n}</a>.</b> Publishing updates that post instead of making a new one.`
+    : "";
+  postNewBtn.style.display = e ? "inline-block" : "none";
+  publishBtn.textContent = e ? "update post" : "publish";
+}
+
+// embeds loaded from saved HTML lose their editor-only attribute
+function markEmbeds() {
+  bodyEl.querySelectorAll(".embed").forEach((d) => d.setAttribute("contenteditable", "false"));
+}
+
+function parseBlogList(html) {
+  return [...html.matchAll(/href="blogs\/blog(\d+)\.html"><b>([\s\S]*?)<\/b>/g)]
+    .map((m) => ({ n: Number(m[1]), title: m[2] }));
+}
+
+async function refreshPostList() {
+  try {
+    const html = await (await fetch("../blog.html", { cache: "no-store" })).text();
+    const posts = parseBlogList(html).reverse(); // newest first
+    postList.innerHTML = posts.map((p) => {
+      const t = new DOMParser().parseFromString(p.title, "text/html").body.textContent;
+      return `<option value="${p.n}">${p.n}: ${escapeHtml(t)}</option>`;
+    }).join("");
+  } catch (e) {
+    postList.innerHTML = `<option value="">couldn't load list</option>`;
+  }
+}
+
+function splitPost(raw) {
+  const a = raw.indexOf(VC_MARK);
+  const b = raw.lastIndexOf(END_MARK);
+  if (a < 0 || b < a) return null;
+  return { head: raw.slice(0, a + VC_MARK.length), body: raw.slice(a + VC_MARK.length, b), tail: raw.slice(b) };
+}
+
+document.getElementById("post-load").addEventListener("click", async () => {
+  const n = Number(postList.value);
+  if (!n) return;
+  const dirty = bodyEl.textContent.trim() || bodyEl.querySelector("img, iframe") || titleEl.value.trim();
+  if (dirty && !window.confirm(`Load blog ${n}? Anything unsaved in the editor will be replaced (save a draft first if you need it).`)) return;
+
+  const pat = getPat();
+  if (!pat) { logEl.textContent = "No GitHub token: can't load the post.\n"; return; }
+  logEl.textContent = `Loading blog ${n}…\n`;
+  try {
+    // from the repo (not the live site) so it's never a stale cached copy
+    const raw = b64DecodeUtf8((await ghGet(pat, `blogs/blog${n}.html`)).content);
+    const parts = splitPost(raw);
+    if (!parts) throw new Error("this post doesn't have the usual layout, so it can't be edited here");
+    const h1 = raw.match(/<h1 style="margin-top: 5px;">([\s\S]*?)<\/h1>/);
+    titleEl.value = h1 ? new DOMParser().parseFromString(h1[1], "text/html").body.textContent : "";
+    bodyEl.innerHTML = parts.body.trim() || "<p><br></p>";
+    markEmbeds();
+    pendingImages.length = 0;
+    setEditing({ n });
+    logEl.textContent = `Loaded blog ${n}. Make your changes, then press "update post".\n`;
+  } catch (e) {
+    logEl.textContent = `Couldn't load blog ${n}: ${e.message}\n`;
+  }
+});
+
+postNewBtn.addEventListener("click", () => {
+  if (!window.confirm("Leave this post and start a new one? Unsaved changes will be lost.")) return;
+  titleEl.value = "";
+  bodyEl.innerHTML = "<p><br></p>";
+  pendingImages.length = 0;
+  setEditing(null);
+  logEl.textContent = "";
+});
+
+refreshPostList();
+
+// Commits the editor's content over blog n. Files are only written if they
+// actually changed.
+async function updatePost(pat, n, title) {
+  log(`Fetching the current blog ${n}…`);
+  const file = await ghGet(pat, `blogs/blog${n}.html`);
+  const raw = b64DecodeUtf8(file.content);
+  const parts = splitPost(raw);
+  if (!parts) throw new Error(`blog${n}.html doesn't have the usual layout`);
+
+  const taken = new Set((await ghGet(pat, "images")).map((f) => f.name));
+  const { contentHtml, usedImages } = serializeContent(n, taken);
+
+  const t = escapeHtml(title);
+  let html = parts.head + "\n\n" + contentHtml + "\n" + parts.tail;
+  html = html
+    .replace(/<title>[\s\S]*?<\/title>/, `<title>${t} - a1a.ca</title>`)
+    .replace(/(property="og:title" content=")[^"]*(")/, `$1${t} - a1a.ca$2`)
+    .replace(/(name="twitter:title" content=")[^"]*(")/, `$1${t} - a1a.ca$2`)
+    .replace(/<h1 style="margin-top: 5px;">[\s\S]*?<\/h1>/, `<h1 style="margin-top: 5px;">${t}</h1>`);
+
+  for (const img of usedImages) {
+    log(`Uploading images/${img.filename}…`);
+    await ghPutNewFile(pat, `images/${img.filename}`, img.base64, `Add image ${img.filename} for blog ${n}`);
+  }
+
+  if (html !== raw) {
+    log(`Updating blogs/blog${n}.html…`);
+    await ghPut(pat, `blogs/blog${n}.html`, {
+      base64Content: b64EncodeUtf8(html), message: `Edit blog ${n}: ${title}`, sha: file.sha
+    });
+  } else {
+    log("The post itself didn't change.");
+  }
+
+  const blogFile = await ghGet(pat, "blog.html");
+  const blogRaw = b64DecodeUtf8(blogFile.content);
+  const blogNew = blogRaw.replace(
+    new RegExp(`(href="blogs/blog${n}\\.html"><b>)[\\s\\S]*?(</b>)`), `$1${t}$2`
+  );
+  if (blogNew !== blogRaw) {
+    log("Renaming it in the blog list…");
+    await ghPut(pat, "blog.html", {
+      base64Content: b64EncodeUtf8(blogNew), message: `Rename blog ${n} in blog list`, sha: blogFile.sha
+    });
+  }
+
+  // homepage teaser only shows the newest post; refresh it if it's this one
+  const indexFile = await ghGet(pat, "index.html");
+  const indexRaw = b64DecodeUtf8(indexFile.content);
+  const teaserRe = /<!--LATEST START-->[\s\S]*<!--LATEST END-->/;
+  const oldTeaser = (indexRaw.match(teaserRe) || [""])[0];
+  if (oldTeaser.includes(`href="blogs/blog${n}.html"`)) {
+    const date = (oldTeaser.match(/<p><b>([^<]*)<\/b><\/p>/) || [, ""])[1];
+    const indexNew = indexRaw.replace(teaserRe, buildTeaser(n, title, date));
+    if (indexNew !== indexRaw) {
+      log("Updating the homepage's latest-blog teaser…");
+      await ghPut(pat, "index.html", {
+        base64Content: b64EncodeUtf8(indexNew), message: `Update latest blog teaser for edited blog ${n}`, sha: indexFile.sha
+      });
+    }
+  }
+
+  refreshPostList();
+  log(`\nUpdated! The changes to blog ${n} will be live at https://a1a.ca/blogs/blog${n}.html in about a minute.`);
+}
+
+function buildTeaser(n, title, date) {
+  return `<!--LATEST START-->
+<h1><a href="blogs/blog${n}.html">${escapeHtml(title)}</a></h1>
+<p><b>${date}</b></p>
+<div class="text-sample">
+<p>
+${escapeHtml(textSnippet(150))}<span class="ellipsis">...</span> <a style="font-size: 10pt; text-decoration: none;" href="blogs/blog${n}.html"><b>(read more)</b></a>
+</p>
+</div>
+<!--LATEST END-->`;
+}
+
 // ---------- serialization ----------
 
 function escapeHtml(s) {
@@ -427,7 +600,7 @@ function escapeHtml(s) {
 // innerHTML + hygiene pass (strip scripts / on* handlers), then swap image
 // previews for the site's existing pattern: image wrapped in a link to the
 // full-size file, bordered, living in ../images/.
-function serializeContent(postNumber) {
+function serializeContent(postNumber, takenNames = new Set()) {
   const clone = bodyEl.cloneNode(true);
   clone.querySelectorAll("script").forEach((s) => s.remove());
   clone.querySelectorAll("*").forEach((el) => {
@@ -447,7 +620,11 @@ function serializeContent(postNumber) {
   clone.querySelectorAll("img[data-upload-id]").forEach((img) => {
     const entry = pendingImages.find((p) => p.id === img.dataset.uploadId);
     if (!entry) { img.remove(); return; }
-    const filename = `blog${postNumber}img${usedImages.length + 1}.${entry.ext}`;
+    // when editing, skip numbers the post's existing images already use
+    let k = usedImages.length + 1;
+    while ([...takenNames].some((t) => t.startsWith(`blog${postNumber}img${k}.`))) k++;
+    const filename = `blog${postNumber}img${k}.${entry.ext}`;
+    takenNames.add(filename);
     usedImages.push({ ...entry, filename });
     const a = document.createElement("a");
     a.href = `../images/${filename}`;
@@ -554,6 +731,13 @@ publishBtn.addEventListener("click", async () => {
 
   publishBtn.disabled = true;
   try {
+    if (editing) {
+      await updatePost(pat, editing.n, title);
+      const drafts = readDrafts();
+      if (drafts[title]) { delete drafts[title]; writeDrafts(drafts); refreshDraftBar(); }
+      return;
+    }
+
     log("Finding next blog number…");
     const dir = await ghGet(pat, "blogs");
     const numbers = dir
@@ -625,15 +809,7 @@ publishBtn.addEventListener("click", async () => {
 
     log("Updating the homepage's latest-blog teaser…");
     const indexFile = await ghGet(pat, "index.html");
-    const teaser = `<!--LATEST START-->
-<h1><a href="blogs/blog${n}.html">${escapeHtml(title)}</a></h1>
-<p><b>${teaserDate}</b></p>
-<div class="text-sample">
-<p>
-${metaSnippet}<span class="ellipsis">...</span> <a style="font-size: 10pt; text-decoration: none;" href="blogs/blog${n}.html"><b>(read more)</b></a>
-</p>
-</div>
-<!--LATEST END-->`;
+    const teaser = buildTeaser(n, title, teaserDate);
     const indexHtml = b64DecodeUtf8(indexFile.content).replace(
       /<!--LATEST START-->[\s\S]*<!--LATEST END-->/,
       teaser
