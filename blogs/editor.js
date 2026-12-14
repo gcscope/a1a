@@ -342,6 +342,7 @@ embedBtn.addEventListener("click", () => {
   if (range) { sel.removeAllRanges(); sel.addRange(range); }
   // trailing empty paragraph so there's somewhere to keep typing
   document.execCommand("insertHTML", false, embed.outerHTML + "<p><br></p>");
+  markEmbeds();
   logEl.textContent = "";
 });
 
@@ -447,9 +448,27 @@ function setEditing(e) {
 }
 
 // embeds loaded from saved HTML lose their editor-only attribute
+// and get an editor-only remove button (label comes from CSS, so it adds no
+// text to the post; stripped again at publish)
 function markEmbeds() {
-  bodyEl.querySelectorAll(".embed").forEach((d) => d.setAttribute("contenteditable", "false"));
+  bodyEl.querySelectorAll(".embed").forEach((d) => {
+    d.setAttribute("contenteditable", "false");
+    if (!d.querySelector(".embed-x")) {
+      const x = document.createElement("button");
+      x.type = "button";
+      x.className = "embed-x";
+      x.title = "Remove this embed";
+      d.prepend(x);
+    }
+  });
 }
+
+bodyEl.addEventListener("click", (e) => {
+  const x = e.target.closest(".embed-x");
+  if (!x) return;
+  e.preventDefault();
+  if (window.confirm("Remove this embed?")) x.closest(".embed").remove();
+});
 
 function parseBlogList(html) {
   return [...html.matchAll(/href="blogs\/blog(\d+)\.html"><b>([\s\S]*?)<\/b>/g)]
@@ -608,6 +627,7 @@ function serializeContent(postNumber, takenNames = new Set()) {
       if (/^on/i.test(a.name)) el.removeAttribute(a.name);
     });
   });
+  clone.querySelectorAll(".embed-x").forEach((x) => x.remove());
   clone.querySelectorAll("[contenteditable]").forEach((el) => el.removeAttribute("contenteditable"));
   clone.querySelectorAll("a[href]").forEach((a) => {
     if (!safeHref(a.getAttribute("href"))) a.replaceWith(...a.childNodes);

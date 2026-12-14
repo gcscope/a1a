@@ -52,7 +52,22 @@
 	margin-bottom: 10px;
 }
 #editor-body img { max-width: 100%; height: auto; }
-#editor-body .embed { outline: dashed 1px rgb(255, 170, 0); outline-offset: 3px; }
+#editor-body .embed { outline: dashed 1px rgb(255, 170, 0); outline-offset: 3px; position: relative; }
+#editor-body .embed-x {
+	display: block;
+	margin-bottom: 4px;
+	font-family: "SiteFont", Tahoma, sans-serif;
+	font-size: 9pt;
+	padding: 2px 8px;
+	border: solid 2px rgb(33, 33, 33);
+	border-radius: 5px;
+	background-color: rgb(255, 255, 255);
+	color: rgb(23, 23, 23);
+	cursor: pointer;
+}
+#editor-body .embed-x::after { content: "\2715  remove embed"; }
+#editor-body .embed-x:hover { background-color: rgb(255, 170, 0); color: rgb(255, 255, 255); }
+[data-theme="dark"] #editor-body .embed-x { background-color: rgb(33, 33, 33); color: rgb(220, 220, 220); border-color: rgb(90, 90, 90); }
 #publish-log {
 	font-size: 10pt;
 	white-space: pre-line;
