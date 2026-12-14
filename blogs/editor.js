@@ -128,6 +128,70 @@ imageInput.addEventListener("change", () => {
   reader.readAsDataURL(file);
 });
 
+// ---------- links ----------
+// Select text + click "link" to link it. With nothing selected, asks for the
+// text too. With the caret in an existing link, edits it (blank URL removes
+// it). Output is a plain <a href>, like the hand-written posts.
+
+const linkBtn = document.getElementById("ed-link");
+
+// http(s), mailto, #anchors and relative paths; never javascript:/data:
+function safeHref(s) {
+  s = s.trim();
+  if (!s) return null;
+  if (/^(https?:|mailto:)/i.test(s) || /^[#./]/.test(s)) return s;
+  if (/^[a-z][\w+.-]*:/i.test(s)) return null; // other schemes
+  if (!/\.html?($|[?#])/i.test(s) && /^[^\s/]+\.[a-z]{2,}(\/|$|\?|#)/i.test(s)) return "https://" + s; // "example.com/x"
+  return s; // bare relative path like blog3.html
+}
+
+linkBtn.addEventListener("click", () => {
+  const sel = window.getSelection();
+  if (!sel.rangeCount || !bodyEl.contains(sel.anchorNode)) {
+    logEl.textContent = "Click into the post (or select some text) first, then press link.\n";
+    return;
+  }
+  const range = sel.getRangeAt(0).cloneRange();
+  const node = sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement;
+  const existing = node.closest("a");
+
+  const input = window.prompt(
+    existing ? "Link URL (leave blank to remove the link):" : "Link URL:",
+    existing ? existing.getAttribute("href") : "https://"
+  );
+  if (input === null) return;
+
+  if (existing) {
+    if (!input.trim() || input.trim() === "https://") {
+      existing.replaceWith(...existing.childNodes);
+    } else {
+      const href = safeHref(input);
+      if (!href) { logEl.textContent = "That link type isn't allowed.\n"; return; }
+      existing.setAttribute("href", href);
+    }
+    return;
+  }
+
+  const href = safeHref(input === "https://" ? "" : input);
+  if (!href) {
+    if (input.trim() && input.trim() !== "https://") logEl.textContent = "That link type isn't allowed.\n";
+    return;
+  }
+
+  bodyEl.focus();
+  sel.removeAllRanges();
+  sel.addRange(range);
+  if (range.collapsed) {
+    const text = window.prompt("Link text:", input.trim()) || href;
+    sel.removeAllRanges();
+    sel.addRange(range);
+    document.execCommand("insertHTML", false, `<a href="${escapeHtml(href)}">${escapeHtml(text)}</a>`);
+  } else {
+    document.execCommand("createLink", false, href);
+  }
+  logEl.textContent = "";
+});
+
 // ---------- embeds ----------
 // Accepts either a plain link (YouTube, Vimeo, Spotify, SoundCloud, or any
 // https page that allows framing) or pasted embed code. Pasted code is
@@ -372,6 +436,9 @@ function serializeContent(postNumber) {
     });
   });
   clone.querySelectorAll("[contenteditable]").forEach((el) => el.removeAttribute("contenteditable"));
+  clone.querySelectorAll("a[href]").forEach((a) => {
+    if (!safeHref(a.getAttribute("href"))) a.replaceWith(...a.childNodes);
+  });
   clone.querySelectorAll("iframe").forEach((f) => {
     if (!httpsUrl(f.getAttribute("src") || "")) f.remove();
   });
