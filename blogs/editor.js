@@ -696,8 +696,21 @@ async function ghPutNewFile(pat, path, base64Content, message) {
 
 // ---------- publish ----------
 
+// Appends a line; any https:// URL in it becomes a clickable link (new tab).
+// Appends nodes instead of using textContent += so earlier links survive.
 function log(msg) {
-  logEl.textContent += msg + "\n";
+  (msg + "\n").split(/(https:\/\/[^\s]+?)(?=[.,)]?(?:\s|$))/).forEach((part, i) => {
+    if (i % 2) {
+      const a = document.createElement("a");
+      a.href = part;
+      a.target = "_blank";
+      a.rel = "noopener";
+      a.textContent = part;
+      logEl.appendChild(a);
+    } else if (part) {
+      logEl.appendChild(document.createTextNode(part));
+    }
+  });
 }
 
 function getPat() {
