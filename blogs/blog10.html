@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<title>Jamesjerome - a1a.ca</title>
+<meta charset="UTF-8">
+<meta name="description" content="a1a.ca - I am releasing music now under the name Jamesjerome. The self-titled album consists of 10 tracks and releases on January 15, 2027. Why January 2027?">
+<meta name="keywords" content="a1a, A1A, Scopazzi">
+<meta name="author" content="Giancarlo Scopazzi">
+<link rel="stylesheet" href="../style.css">
+<link rel="icon" href="../images/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="images/favicon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="canonical" href="https://a1a.ca/blogs/blog10.html">
+<meta property="og:title" content="Jamesjerome - a1a.ca">
+<meta property="og:description" content="I am releasing music now under the name Jamesjerome. The self-titled album consists of 10 tracks and releases on January 15, 2027. Why January 2027?">
+<meta property="og:image" content="https://a1a.ca/images/og-image.png">
+<meta property="og:url" content="https://a1a.ca/blogs/blog10.html">
+<meta property="og:type" content="article">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Jamesjerome - a1a.ca">
+<meta name="twitter:description" content="I am releasing music now under the name Jamesjerome. The self-titled album consists of 10 tracks and releases on January 15, 2027. Why January 2027?">
+<meta name="twitter:image" content="https://a1a.ca/images/og-image.png">
+</head>
+<body>
+<div class="container">
+<div class="header">
+<div class="title">
+<h1><a class="webtitle" href="../blog.html">blog <span style="color: rgb(255, 170, 0);">10</span></a></h1>
+</div>
+<div class="buttons">
+  <button class="links" onclick="location.href='../index.html'">home</button>
+  <button class="links" onclick="location.href='../blog.html'">go back</button>
+  <button class="links" id="themeToggle">dark mode</button>
+</div>
+<div class="main">
+<div class="stuff">
+<h1 style="margin-top: 5px;">Jamesjerome</h1>
+<p><b>12/14/2026</b></p>
+<p class="view-count" id="view-count"></p>
+
+<p>I am releasing music now under the name Jamesjerome. The self-titled album consists of 10 tracks and releases on&nbsp;<b>January 15, 2027</b>. Why January 2027? Because that gives me time to promote the album and it's two weeks after new years. Apparently everybody releases their music around the holidays, so much that&nbsp;<b>CDBaby</b>, my distributor, says if you plan to release an album during the Christmas and New Years period, to send your album&nbsp;<b>to </b>CDBaby <b>6 weeks</b>&nbsp;before those dates. I obviously didn't have six weeks. So I gave myself more time. And also the fire (the fire, as in everybody trying to self-promote their albums before release) will have faded a bit. So it gives me a chance for promotion. I have some cool ideas for promoting the songs. I don't want to go through the "normalize not skipping small artists" route. First off, I'm not an artist, I make shit music. Second, If you're gonna promote music, you've got to do something cool. I want to take videos of "<b>elitist</b>" shit (Like that one video of the Freemason explaining how to become a mason) and slowly my album cover and one of the songs from the album fades in. And stuff like that. I was thinking of doing something with Israel mentioned in it (the most popular group in the theory videos) but I was thinking, some people are gonna notice If I don't talk about Israel, and people might bring that up in the comments of posts I make, so therefore the algorithm pushes out my music more. I've got a month to make these videos, and then I've gotta make the videos for the songs for YouTube. So I am going to be busy. But I have time, and I am better off starting now.</p><p>I also want to promote this site, but I don't know how. I've written down the website on whiteboard in my science class, but no-one seems to give a shit so I need to come up with some better ideas. It's just a personal website about me and my life, but my life isn't interesting. So I have to do more shit and put it on the site and I need to get up and promote this site. I don't want to purchase ads, but the only ad I am interested in purchasing is an ad for Free Water (But it's gonna cost a lot of money).</p><p>I also started work on the EP that is gonna release around June, and it's gonna be 100x better than the album (and the album hasn't released yet). Unlike the album, which each song took me a few hours to produce (some songs only took me a few minutes), it's gonna have fewer tracks and I am going to take my time in making these songs to make sure they sound listenable, unlike a few songs in the album.</p><p>Although the album releases on&nbsp;<b>January 15</b>&nbsp;on all streaming platforms worldwide, You can listen to the song on bandcamp at https://jamesjerome.bandcamp.com/ (or click the embed player below) and you can purchase the album for $5 (the same price as buying 5 songs individually on bandcamp).</p><div class="embed" style="margin: 10px 0;"><iframe src="https://bandcamp.com/EmbeddedPlayer/album=3062119831/size=large/bgcol=ffffff/linkcol=0687f5/tracklist=false/artwork=small/transparent=true/" style="width: 100%; max-width: 560px; aspect-ratio: 16 / 9; height: auto; border: none;" loading="lazy"></iframe></div><p><br><br></p><p><br></p>
+
+</div>
+</div>
+</div>
+<script>
+  document.documentElement.classList.add('no-transition');
+  const btn = document.getElementById('themeToggle');
+  const html = document.documentElement;
+  function setTheme(theme) {
+    html.setAttribute('data-theme', theme);
+    localStorage.setItem('theme', theme);
+    btn.textContent = theme === 'dark' ? 'light mode' : 'dark mode';
+  }
+  setTheme(localStorage.getItem('theme') || 'light');
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    html.classList.remove('no-transition');
+  }));
+  btn.addEventListener('click', () => {
+    setTheme(html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+  });
+</script>
+<script type="module" src="views.js"></script>
+</body>
+</html>
