@@ -89,7 +89,7 @@ fontSel.addEventListener("change", () => {
   });
   // drop any size spans left empty by the restructuring above
   bodyEl.querySelectorAll("span[style*='font-size']").forEach((s) => {
-    if (!s.textContent.trim() && !s.querySelector("img")) s.remove();
+    if (!s.textContent.trim() && !s.querySelector("img, iframe")) s.remove();
   });
 });
 
@@ -126,6 +126,159 @@ imageInput.addEventListener("change", () => {
     );
   };
   reader.readAsDataURL(file);
+});
+
+// ---------- embeds ----------
+// Accepts either a plain link (YouTube, Vimeo, Spotify, SoundCloud, or any
+// https page that allows framing) or pasted embed code. Pasted code is
+// reduced to a single <iframe> with an allowlist of attributes: embeds that
+// rely on <script> (Twitter/X, Instagram, TikTok) can't work here, because
+// scripts are stripped at publish time anyway.
+
+const embedBtn = document.getElementById("ed-embed");
+const IFRAME_ATTRS = ["src", "width", "height", "title", "allow", "allowfullscreen", "referrerpolicy", "loading", "frameborder"];
+const VIDEO_STYLE = "width: 100%; max-width: 560px; aspect-ratio: 16 / 9; height: auto; border: solid 2px black;";
+
+function httpsUrl(s) {
+  try {
+    const u = new URL(s.trim());
+    return u.protocol === "https:" ? u : null;
+  } catch { return null; }
+}
+
+// Returns { src, style, allow, title } or null.
+function embedFromUrl(u) {
+  const host = u.hostname.replace(/^(www\.|m\.|music\.)/, "");
+
+  // YouTube: watch?v=, youtu.be/, shorts/, embed/, live/
+  let yt = null;
+  if (host === "youtu.be") yt = u.pathname.slice(1).split("/")[0];
+  else if (host === "youtube.com" || host === "youtube-nocookie.com") {
+    yt = u.searchParams.get("v") ||
+      (u.pathname.match(/^\/(?:shorts|embed|live)\/([\w-]+)/) || [])[1];
+  }
+  if (yt && /^[\w-]{6,}$/.test(yt)) {
+    const t = u.searchParams.get("t") || u.searchParams.get("start");
+    // "90", "90s" or "1h2m3s"
+    const hms = (t || "").match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/) || [];
+    const secs = (+hms[1] || 0) * 3600 + (+hms[2] || 0) * 60 + (+hms[3] || 0);
+    return {
+      src: `https://www.youtube-nocookie.com/embed/${yt}${secs ? `?start=${secs}` : ""}`,
+      style: VIDEO_STYLE,
+      allow: "accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share",
+      title: "YouTube video"
+    };
+  }
+
+  if (host === "vimeo.com") {
+    const id = (u.pathname.match(/^\/(\d+)/) || [])[1];
+    if (id) return {
+      src: `https://player.vimeo.com/video/${id}`,
+      style: VIDEO_STYLE,
+      allow: "fullscreen; picture-in-picture",
+      title: "Vimeo video"
+    };
+  }
+
+  if (host === "open.spotify.com") {
+    const m = u.pathname.match(/^\/(?:intl-[\w-]+\/)?(?:embed\/)?(track|album|playlist|episode|show|artist)\/(\w+)/);
+    if (m) return {
+      src: `https://open.spotify.com/embed/${m[1]}/${m[2]}`,
+      style: `width: 100%; max-width: 560px; height: ${m[1] === "track" || m[1] === "episode" ? 152 : 352}px; border: none; border-radius: 12px;`,
+      allow: "autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture",
+      title: "Spotify"
+    };
+  }
+
+  if (host === "soundcloud.com") {
+    return {
+      src: `https://w.soundcloud.com/player/?url=${encodeURIComponent(u.origin + u.pathname)}&color=%23ffaa00`,
+      style: "width: 100%; max-width: 560px; height: 166px; border: none;",
+      allow: "autoplay",
+      title: "SoundCloud"
+    };
+  }
+
+  // anything else: generic frame (only works if the site allows being framed)
+  return {
+    src: u.href,
+    style: "width: 100%; max-width: 560px; height: 400px; border: solid 2px black;",
+    allow: "",
+    title: "Embedded page"
+  };
+}
+
+// Pasted <iframe ...> code -> a clean iframe element, or null.
+function iframeFromCode(code) {
+  const doc = new DOMParser().parseFromString(code, "text/html");
+  const src = doc.querySelector("iframe");
+  if (!src || !httpsUrl(src.getAttribute("src") || "")) return null;
+  const f = document.createElement("iframe");
+  IFRAME_ATTRS.forEach((a) => {
+    if (src.hasAttribute(a)) f.setAttribute(a, src.getAttribute(a));
+  });
+  // keep the provider's size, but never wider than the post column
+  const w = src.getAttribute("width");
+  const h = src.getAttribute("height");
+  f.removeAttribute("width");
+  f.removeAttribute("height");
+  f.setAttribute("style",
+    `width: 100%; max-width: ${/^\d+$/.test(w || "") ? w + "px" : "560px"}; ` +
+    (/^\d+$/.test(h || "") ? `height: ${h}px;` : "aspect-ratio: 16 / 9; height: auto;") +
+    " border: none;");
+  return f;
+}
+
+function buildEmbed(input) {
+  let iframe;
+  if (/<iframe/i.test(input)) {
+    iframe = iframeFromCode(input);
+  } else {
+    const u = httpsUrl(input);
+    const info = u && embedFromUrl(u);
+    if (info) {
+      iframe = document.createElement("iframe");
+      iframe.src = info.src;
+      iframe.setAttribute("style", info.style);
+      if (info.allow) iframe.setAttribute("allow", info.allow);
+      iframe.setAttribute("title", info.title);
+      iframe.setAttribute("allowfullscreen", "");
+    }
+  }
+  if (!iframe) return null;
+  iframe.setAttribute("loading", "lazy");
+  iframe.removeAttribute("frameborder");
+  const wrap = document.createElement("div");
+  wrap.className = "embed";
+  wrap.setAttribute("style", "margin: 10px 0;");
+  wrap.setAttribute("contenteditable", "false"); // removed at publish
+  wrap.appendChild(iframe);
+  return wrap;
+}
+
+embedBtn.addEventListener("click", () => {
+  // remember the caret: prompt() can drop the editor's selection
+  const sel = window.getSelection();
+  const range = sel.rangeCount && bodyEl.contains(sel.anchorNode) ? sel.getRangeAt(0).cloneRange() : null;
+
+  const input = window.prompt(
+    "Paste a link (YouTube, Vimeo, Spotify, SoundCloud, or any https page) or <iframe> embed code:",
+    ""
+  );
+  if (!input || !input.trim()) return;
+
+  const embed = buildEmbed(input.trim());
+  if (!embed) {
+    logEl.textContent = "Couldn't make an embed from that. Use an https link, or embed code containing an <iframe> " +
+      "(script-based embeds like Twitter/X or Instagram aren't supported).\n";
+    return;
+  }
+
+  bodyEl.focus();
+  if (range) { sel.removeAllRanges(); sel.addRange(range); }
+  // trailing empty paragraph so there's somewhere to keep typing
+  document.execCommand("insertHTML", false, embed.outerHTML + "<p><br></p>");
+  logEl.textContent = "";
 });
 
 // ---------- drafts ----------
@@ -217,6 +370,10 @@ function serializeContent(postNumber) {
     [...el.attributes].forEach((a) => {
       if (/^on/i.test(a.name)) el.removeAttribute(a.name);
     });
+  });
+  clone.querySelectorAll("[contenteditable]").forEach((el) => el.removeAttribute("contenteditable"));
+  clone.querySelectorAll("iframe").forEach((f) => {
+    if (!httpsUrl(f.getAttribute("src") || "")) f.remove();
   });
 
   const usedImages = [];
@@ -321,7 +478,7 @@ publishBtn.addEventListener("click", async () => {
 
   const title = titleEl.value.trim();
   if (!title) { log("Give the post a title first."); return; }
-  if (!bodyEl.textContent.trim() && !bodyEl.querySelector("img")) {
+  if (!bodyEl.textContent.trim() && !bodyEl.querySelector("img, iframe")) {
     log("The post is empty."); return;
   }
 
