@@ -281,14 +281,29 @@ function iframeFromCode(code) {
   IFRAME_ATTRS.forEach((a) => {
     if (src.hasAttribute(a)) f.setAttribute(a, src.getAttribute(a));
   });
-  // keep the provider's size, but never wider than the post column
-  const w = src.getAttribute("width");
-  const h = src.getAttribute("height");
+  // keep the provider's size, but never wider than the post column. Sizes can
+  // be attributes (width="560") or inline CSS (Bandcamp: style="height: 120px")
+  const css = src.getAttribute("style") || "";
+  const px = (attr, prop) => {
+    const a = src.getAttribute(attr) || "";
+    if (/^\d+(px)?$/.test(a)) return parseInt(a, 10);
+    const m = css.match(new RegExp(`(?:^|;)\\s*${prop}\\s*:\\s*(\\d+)px`, "i"));
+    return m ? parseInt(m[1], 10) : null;
+  };
+  let w = px("width", "width");
+  let h = px("height", "height");
+  // Bandcamp player sizes, in case the code came without a height
+  const bc = (src.getAttribute("src") || "").match(/bandcamp\.com\/EmbeddedPlayer\/(.*)/);
+  if (bc && !h) {
+    const opt = bc[1];
+    h = /size=small/.test(opt) ? 42 : /artwork=(small|none)/.test(opt) && /tracklist=false/.test(opt) ? 120 : null;
+  }
+  if (bc && !w) w = 700;
   f.removeAttribute("width");
   f.removeAttribute("height");
   f.setAttribute("style",
-    `width: 100%; max-width: ${/^\d+$/.test(w || "") ? w + "px" : "560px"}; ` +
-    (/^\d+$/.test(h || "") ? `height: ${h}px;` : "aspect-ratio: 16 / 9; height: auto;") +
+    `width: 100%; max-width: ${w ? w + "px" : "560px"}; ` +
+    (h ? `height: ${h}px;` : "aspect-ratio: 16 / 9; height: auto;") +
     " border: none;");
   return f;
 }
