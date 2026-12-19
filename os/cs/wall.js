@@ -75,6 +75,29 @@ const subjectInput = document.getElementById('wall-subject');
 const savedName = localStorage.getItem('wall-name');
 if (savedName) nameInput.value = savedName;
 
+const nameBtn = document.getElementById('wall-name-btn');
+const NAME_CONFIRMED_KEY = 'wall-name-confirmed';
+let nameEditing = false;
+
+function isNameConfirmed() {
+  return localStorage.getItem(NAME_CONFIRMED_KEY) === '1';
+}
+
+function setNameEditing(editing) {
+  nameEditing = editing;
+  if (editing) {
+    nameInput.readOnly = false;
+    nameInput.classList.remove('locked');
+    nameBtn.textContent = 'confirm';
+    nameInput.focus();
+    nameInput.select();
+  } else {
+    nameInput.readOnly = true;
+    nameInput.classList.add('locked');
+    nameBtn.textContent = 'update';
+  }
+}
+
 const settingsLink = document.getElementById('acct-settings-link');
 const settingsPanel = document.getElementById('acct-settings-panel');
 const acctNameInput = document.getElementById('acct-name-input');
@@ -116,7 +139,42 @@ function saveCurrentName(newName) {
 
 acctNameSaveBtn.addEventListener('click', () => {
   saveCurrentName(acctNameInput.value.trim());
+  localStorage.setItem(NAME_CONFIRMED_KEY, '1');
+  if (nameEditing) setNameEditing(false);
   settingsPanel.style.display = 'none';
+});
+
+function confirmName() {
+  const newName = nameInput.value.trim().slice(0, 40);
+  if (newName && isNameBanned(newName)) {
+    statusEl.textContent = "that username isn't available.";
+    nameInput.focus();
+    return;
+  }
+  saveCurrentName(newName);
+  localStorage.setItem(NAME_CONFIRMED_KEY, '1');
+  setNameEditing(false);
+  statusEl.textContent = 'username confirmed.';
+  setTimeout(() => {
+    if (statusEl.textContent === 'username confirmed.') statusEl.textContent = '';
+  }, 2000);
+}
+
+nameBtn.addEventListener('click', () => {
+  if (nameEditing) {
+    confirmName();
+  } else {
+    localStorage.removeItem(NAME_CONFIRMED_KEY);
+    statusEl.textContent = '';
+    setNameEditing(true);
+  }
+});
+
+nameInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && nameEditing) {
+    e.preventDefault();
+    confirmName();
+  }
 });
 
 const messageInput = document.getElementById('wall-message');
@@ -454,7 +512,10 @@ onAuthStateChanged(auth, (user) => {
       guestView.style.display = 'block';
       loggedinView.style.display = 'none';
       guestNameEl.textContent = nameInput.value.trim() || 'anonymous';
+      nameBtn.style.display = '';
     } else {
+      nameBtn.style.display = 'none';
+      if (nameEditing) setNameEditing(false);
       guestView.style.display = 'none';
       loggedinView.style.display = 'block';
       emailDisplay.textContent = user.email;
@@ -477,6 +538,10 @@ nameInput.addEventListener('input', () => {
 submitBtn.addEventListener('click', async () => {
   if (!currentUid) {
     statusEl.textContent = "still connecting, try again in a second.";
+    return;
+  }
+  if (auth.currentUser && auth.currentUser.isAnonymous && (nameEditing || !isNameConfirmed())) {
+    statusEl.textContent = "confirm your username first (press update, then confirm).";
     return;
   }
   const message = messageInput.value.trim();

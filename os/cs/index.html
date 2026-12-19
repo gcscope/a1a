@@ -35,7 +35,7 @@
 This is the never ending comment section. You don't need to log in, but if you want to be able to edit and delete comments across all devices, you can. So write what you want and post it for all to see. Right now there's no moderation, so you can say whatever you want. But be modest, or I will actually add it.
 </p>
 <p>
-To change your username (even without an account) go to the account button and press settings, you will see your display name which you can change. click save to confirm.
+To change your username, press <b>update</b> next to your name, type the new one, then press <b>confirm</b>. You have to confirm your username before you can post.
 </p>
 <div id="acct-widget">
 <button id="acct-toggle" aria-expanded="false">account</button>
@@ -78,7 +78,8 @@ this keeps your current posts, and lets you log back in on other devices.
 </div>
 <div id="wall-form">
 <div id="wall-name-row">
-<input id="wall-name" type="text" placeholder="name" readonly class="locked"> 
+<input id="wall-name" type="text" maxlength="40" placeholder="name" readonly class="locked">
+<button type="button" id="wall-name-btn" class="wall-btn" style="display:none;">update</button>
 </div>
 <input id="wall-subject" type="text" maxlength="80" placeholder="subject">
 <textarea id="wall-message" maxlength="2000" placeholder="say something..."></textarea>
