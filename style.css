@@ -476,24 +476,27 @@ h1 { margin: 0; }
 #wall-name-row {
 	display: flex;
 	gap: 8px;
-	align-items: center;
-	max-width: 420px;
+	align-items: stretch;
 }
 
 #wall-name-row #wall-name-btn {
 	white-space: nowrap;
 	flex-shrink: 0;
 	align-self: stretch;
+	padding-top: 0;
+	padding-bottom: 0;
+	box-sizing: border-box;
 }
 
+/* same size as #wall-subject: 320px content + 6px/10px padding + 1px border */
 #wall-name-row #wall-name {
+	flex: 0 1 320px;
 	min-width: 0;
-	max-width: none;
-	width: 100%;
-	box-sizing: border-box;
+	max-width: 320px;
+	box-sizing: content-box;
 	font-family: "SiteFont", Tahoma, sans-serif;
 	font-size: 11pt;
-	padding: 8px 10px;
+	padding: 6px 10px;
 	border: 1px solid rgb(140, 140, 140);
 	border-radius: 5px;
 }
