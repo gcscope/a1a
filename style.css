@@ -494,6 +494,7 @@ h1 { margin: 0; }
 	padding-top: 0;
 	padding-bottom: 0;
 	box-sizing: border-box;
+	font-size: 13pt;
 }
 
 /* same size as #wall-subject: 320px content + 6px/10px padding + 1px border */
@@ -711,6 +712,7 @@ h1 { margin: 0; }
 	}
 
 	#acct-toggle { height: 38px; padding: 0 14px; font-size: 10.5pt; }
+	#wall-name-row #wall-name-btn { font-size: 10.5pt; }
 	#acct-panel {
 		left: 0;
 		right: auto;
