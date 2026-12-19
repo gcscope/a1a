@@ -466,6 +466,14 @@ h1 { margin: 0; }
 	line-height: 1.4;
 }
 
+#wall-status.error {
+	color: rgb(220, 40, 40);
+}
+
+[data-theme="dark"] #wall-status.error {
+	color: rgb(255, 110, 110);
+}
+
 .acct-error {
 	font-size: 8.5pt;
 	color: rgb(255, 120, 120);

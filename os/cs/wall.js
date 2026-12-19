@@ -147,16 +147,16 @@ acctNameSaveBtn.addEventListener('click', () => {
 function confirmName() {
   const newName = nameInput.value.trim().slice(0, 40);
   if (newName && isNameBanned(newName)) {
-    statusEl.textContent = "that username isn't available.";
+    setStatus("that username isn't available.", true);
     nameInput.focus();
     return;
   }
   saveCurrentName(newName);
   localStorage.setItem(NAME_CONFIRMED_KEY, '1');
   setNameEditing(false);
-  statusEl.textContent = 'username confirmed.';
+  setStatus('username confirmed.');
   setTimeout(() => {
-    if (statusEl.textContent === 'username confirmed.') statusEl.textContent = '';
+    if (statusEl.textContent === 'username confirmed.') setStatus('');
   }, 2000);
 }
 
@@ -165,7 +165,7 @@ nameBtn.addEventListener('click', () => {
     confirmName();
   } else {
     localStorage.removeItem(NAME_CONFIRMED_KEY);
-    statusEl.textContent = '';
+    setStatus('');
     setNameEditing(true);
   }
 });
@@ -180,6 +180,10 @@ nameInput.addEventListener('keydown', (e) => {
 const messageInput = document.getElementById('wall-message');
 const submitBtn = document.getElementById('wall-submit');
 const statusEl = document.getElementById('wall-status');
+function setStatus(msg, isError = false) {
+  statusEl.textContent = msg;
+  statusEl.classList.toggle('error', isError);
+}
 const postsEl = document.getElementById('wall-posts');
 const loadingEl = document.getElementById('wall-loading');
 const guestView = document.getElementById('acct-guest-view');
@@ -537,30 +541,30 @@ nameInput.addEventListener('input', () => {
 
 submitBtn.addEventListener('click', async () => {
   if (!currentUid) {
-    statusEl.textContent = "still connecting, try again in a second.";
+    setStatus("still connecting, try again in a second.");
     return;
   }
   if (auth.currentUser && auth.currentUser.isAnonymous && (nameEditing || !isNameConfirmed())) {
-    statusEl.textContent = "confirm your username first (press update, then confirm).";
+    setStatus("confirm your username first (press update, then confirm).", true);
     return;
   }
   const message = messageInput.value.trim();
   const subject = subjectInput.value.trim();
   const chosenName = nameInput.value.trim();
   if (chosenName && isNameBanned(chosenName)) {
-    statusEl.textContent = "that username isn't available.";
+    setStatus("that username isn't available.", true);
     return;
   }
   if (!subject) {
-    statusEl.textContent = "give it a subject.";
+    setStatus("give it a subject.", true);
     return;
   }
   if (!message) {
-    statusEl.textContent = "say something first.";
+    setStatus("say something first.", true);
     return;
   }
   submitBtn.disabled = true;
-  statusEl.textContent = "posting...";
+  setStatus("posting...");
   try {
     const commentNumber = await getNextCommentNumber();
     await addDoc(postsRef, {
@@ -573,10 +577,10 @@ submitBtn.addEventListener('click', async () => {
     });
     subjectInput.value = '';
     messageInput.value = '';
-    statusEl.textContent = "posted.";
-    setTimeout(() => { statusEl.textContent = ''; }, 2000);
+    setStatus("posted.");
+    setTimeout(() => { setStatus(''); }, 2000);
   } catch (err) {
-    statusEl.textContent = "something went wrong, try again.";
+    setStatus("something went wrong, try again.", true);
     console.error(err);
   }
   submitBtn.disabled = false;
