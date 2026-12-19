@@ -752,7 +752,7 @@ h1 { margin: 0; }
 
 [data-theme="light"] .stuff a,
 [data-theme="light"] .latest a {
-	color: rgb(230, 150, 0);
+	color: rgb(210, 130, 0);
 }
 
 .ellipsis {
